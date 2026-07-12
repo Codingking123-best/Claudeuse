@@ -1,0 +1,54 @@
+name: Build Pokemon stats and move stats
+
+on:
+  pull_request:
+    paths:
+      - tools/build_pokemon_stats_moves.py
+      - .github/workflows/build-pokemon-stats.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out builder
+        uses: actions/checkout@v4
+
+      - name: Check out PokeAPI static data
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/PokeAPI/api-data.git pokeapi-data
+          git -C pokeapi-data sparse-checkout set data/api/v2/pokemon data/api/v2/pokemon-species data/api/v2/move
+
+      - name: Build data-only export
+        run: |
+          python3 tools/build_pokemon_stats_moves.py pokeapi-data output
+
+      - name: Verify export
+        run: |
+          python3 - <<'PY'
+          import json, zipfile
+          from pathlib import Path
+          report = json.loads(Path('output/build-report.json').read_text())
+          assert report['pokemon_count'] == 1025, report
+          assert report['move_count'] > 800, report
+          assert report['learn_detail_count'] > 500000, report
+          assert report['missing_move_ids'] == [], report
+          with zipfile.ZipFile('output/all-pokemon-stats-and-move-stats.zip') as z:
+              assert z.testzip() is None
+              assert z.namelist() == ['all-pokemon-stats-and-move-stats.json']
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Upload data file
+        uses: actions/upload-artifact@v4
+        with:
+          name: all-pokemon-stats-and-move-stats
+          path: |
+            output/all-pokemon-stats-and-move-stats.zip
+            output/build-report.json
+          compression-level: 0
+          retention-days: 1
