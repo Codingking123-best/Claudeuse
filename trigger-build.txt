@@ -1,0 +1,1 @@
+Temporary trigger for the complete offline Pokédex asset build.
