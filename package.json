@@ -1,0 +1,12 @@
+{
+  "name": "ds-emulator",
+  "version": "0.1.0",
+  "description": "A Nintendo DS emulator in plain JavaScript, runnable from a local HTML file.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test ds/tests/*.test.mjs",
+    "bench": "node ds/scripts/bench-arm.mjs"
+  },
+  "engines": { "node": ">=18" }
+}
