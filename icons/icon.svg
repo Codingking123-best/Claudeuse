@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#0d0f14"/>
+  <rect x="28" y="28" width="456" height="456" rx="90" fill="none" stroke="#2a3140" stroke-width="8"/>
+
+  <!-- D-pad -->
+  <g fill="#e5484d">
+    <rect x="112" y="176" width="52" height="160" rx="14"/>
+    <rect x="58" y="230" width="160" height="52" rx="14"/>
+  </g>
+  <circle cx="138" cy="256" r="16" fill="#0d0f14"/>
+
+  <!-- Face buttons -->
+  <circle cx="330" cy="300" r="44" fill="#e5484d"/>
+  <circle cx="418" cy="238" r="44" fill="#e5484d"/>
+
+  <!-- Select / Start -->
+  <g fill="#39435a">
+    <rect x="212" y="352" width="72" height="24" rx="12"/>
+    <rect x="300" y="352" width="72" height="24" rx="12"/>
+  </g>
+</svg>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NES Mobile</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="A Nintendo Entertainment System emulator built for touchscreens.">
+<meta name="theme-color" content="#0d0f14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NES">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<div id="app">
+
+  <header id="topbar">
+    <button id="btn-menu" class="icon-button" aria-label="Menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+
+    <div class="topbar-title">
+      <span id="rom-title">No cartridge</span>
+      <span id="fps" class="is-hidden"></span>
+    </div>
+
+    <button id="btn-fast-forward" class="icon-button" aria-label="Fast forward">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l8 7-8 7V5zM13 5l8 7-8 7V5z" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <button id="btn-fullscreen" class="icon-button" aria-label="Fullscreen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+  </header>
+
+  <main id="stage">
+    <canvas id="screen" width="256" height="240" aria-label="Game screen"></canvas>
+    <div id="status">Load a ROM to start</div>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <!-- Touch pad. Hit-testing lives in touch.js; these elements only provide
+       the geometry and the pressed-state styling. -->
+  <div id="controls">
+    <div class="pad-side pad-left">
+      <div class="dpad" data-button="dpad" data-zone="dpad" aria-label="D-pad">
+        <div class="dpad-arm dpad-vertical"></div>
+        <div class="dpad-arm dpad-horizontal"></div>
+        <div class="dpad-face" data-dir="up"></div>
+        <div class="dpad-face" data-dir="down"></div>
+        <div class="dpad-face" data-dir="left"></div>
+        <div class="dpad-face" data-dir="right"></div>
+        <div class="dpad-hub"></div>
+      </div>
+    </div>
+
+    <div class="pad-center">
+      <div class="system-buttons">
+        <div class="pill" data-button="select">SELECT</div>
+        <div class="pill" data-button="start">START</div>
+      </div>
+    </div>
+
+    <div class="pad-side pad-right">
+      <div class="turbo-cluster">
+        <div class="turbo" data-button="b" data-turbo="true">B<sup>×</sup></div>
+        <div class="turbo" data-button="a" data-turbo="true">A<sup>×</sup></div>
+      </div>
+      <div class="face-buttons">
+        <div class="face-button" data-button="b">B</div>
+        <div class="face-button" data-button="a">A</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ---------------------------------------------------------------- menu -->
+<div id="menu" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-label="Menu">
+
+    <div class="sheet-header">
+      <h1>NES Mobile</h1>
+      <button id="btn-close-menu" class="icon-button" aria-label="Close menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="sheet-body">
+
+      <section class="panel">
+        <div class="quick-actions">
+          <button id="btn-load" class="btn primary">Open ROM</button>
+          <button id="btn-demo" class="btn">Demo ROM</button>
+          <button id="btn-pause" class="btn">Pause</button>
+          <button id="btn-reset" class="btn">Reset</button>
+          <button id="btn-eject" class="btn danger">Eject</button>
+        </div>
+        <input type="file" id="file-input" accept=".nes,application/octet-stream" hidden>
+        <p class="hint">
+          Drop a <code>.nes</code> file anywhere on the page, or tap Open ROM.
+          Files stay on your device — nothing is uploaded. Nothing to hand?
+          Demo ROM loads a small homebrew test pattern that ships with the app.
+        </p>
+      </section>
+
+      <section class="panel">
+        <h2>Save states</h2>
+        <div id="save-states" class="state-grid"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Library</h2>
+        <div id="library" class="library"></div>
+        <p id="library-empty" class="hint">Nothing here yet — ROMs you open are remembered.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Video</h2>
+        <label class="row">
+          <span>Palette</span>
+          <select id="set-palette"></select>
+        </label>
+        <label class="row">
+          <span>Scaling</span>
+          <select id="set-scale">
+            <option value="fit">Fit screen</option>
+            <option value="integer">Integer (sharpest)</option>
+            <option value="fill">Fill (crops)</option>
+          </select>
+        </label>
+        <label class="row">
+          <span>Pixel aspect</span>
+          <select id="set-aspect">
+            <option value="square">Square pixels</option>
+            <option value="ntsc">NTSC 8:7</option>
+          </select>
+        </label>
+        <label class="row"><span>Scanline filter</span><input type="checkbox" id="set-crt"></label>
+        <label class="row"><span>Smooth scaling</span><input type="checkbox" id="set-smoothing"></label>
+        <label class="row"><span>Show FPS</span><input type="checkbox" id="set-fps"></label>
+      </section>
+
+      <section class="panel">
+        <h2>Audio</h2>
+        <label class="row">
+          <span>Volume</span>
+          <input type="range" id="set-volume" min="0" max="1" step="0.01">
+        </label>
+        <label class="row"><span>Mute</span><input type="checkbox" id="set-muted"></label>
+      </section>
+
+      <section class="panel">
+        <h2>Controls</h2>
+        <label class="row">
+          <span>Button size</span>
+          <input type="range" id="set-control-scale" min="0.75" max="1.25" step="0.05">
+        </label>
+        <label class="row">
+          <span>Opacity</span>
+          <input type="range" id="set-opacity" min="0.2" max="1" step="0.05">
+        </label>
+        <label class="row">
+          <span>D-pad deadzone</span>
+          <input type="range" id="set-deadzone" min="0" max="0.5" step="0.02">
+        </label>
+        <label class="row">
+          <span>Turbo speed</span>
+          <input type="range" id="set-turbo" min="2" max="20" step="1">
+        </label>
+        <label class="row"><span>Show turbo buttons</span><input type="checkbox" id="set-show-turbo"></label>
+        <label class="row"><span>Haptic feedback</span><input type="checkbox" id="set-haptics"></label>
+        <label class="row"><span>Auto-save battery RAM</span><input type="checkbox" id="set-autosave"></label>
+      </section>
+
+      <section class="panel">
+        <h2>Keyboard &amp; gamepad</h2>
+        <dl class="keymap">
+          <dt>Arrows / WASD</dt><dd>D-pad</dd>
+          <dt>X · K</dt><dd>A</dd>
+          <dt>Z · J</dt><dd>B</dd>
+          <dt>Enter</dt><dd>Start</dd>
+          <dt>Shift</dt><dd>Select</dd>
+          <dt>. / ,</dt><dd>Turbo A / B</dd>
+          <dt>Space</dt><dd>Fast forward</dd>
+          <dt>P · Esc</dt><dd>Pause · Menu</dd>
+          <dt>F5 / F8</dt><dd>Save / load slot 1</dd>
+        </dl>
+        <p class="hint">
+          Any standard gamepad works too: bottom face button is A, left face is
+          B, shoulders are turbo.
+        </p>
+      </section>
+
+      <section class="panel">
+        <h2>About</h2>
+        <p class="hint">
+          A cycle-paced NES emulator written from scratch in JavaScript — 6502
+          CPU, 2C02 PPU, 2A03 APU and the common mappers (NROM, MMC1, UxROM,
+          CNROM, MMC3, AxROM, MMC2/4, GxROM and friends). No ROMs are included
+          or downloaded; supply your own.
+        </p>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
