@@ -1,0 +1,9 @@
+{
+  "name": "snes-emulator",
+  "version": "0.1.0",
+  "description": "A Super Nintendo emulator in a single offline HTML file (work in progress).",
+  "type": "module",
+  "private": true,
+  "scripts": { "test": "node --test tests/*.test.mjs" },
+  "engines": { "node": ">=18" }
+}
